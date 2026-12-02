@@ -6,6 +6,8 @@ import de.robv.android.xposed.XposedHelpers
 import de.robv.android.xposed.callbacks.XC_LoadPackage
 import de.robv.android.xposed.callbacks.XC_MethodHook
 import de.robv.android.xposed.callbacks.XC_InitPackageResources
+import de.robv.android.xposed.IXposedHookLoadPackage
+import de.robv.android.xposed.IXposedHookInitPackageResources
 
 /**
  * 荣耀闪存优化 LSPosed 模块主入口
