@@ -1,57 +1,107 @@
-name: Build & Sign APK
-on: [push]
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+name: Build HonorFlashOptimizer APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: write
+
 jobs:
-  Build-APK:
+  build:
     name: Build & Sign APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Set up JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v4
         with:
-          java-version: '17'
           distribution: 'temurin'
+          java-version: '17'
+
       - name: Set up Android SDK
-        run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
-      - name: Cache Gradle packages
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-34,build-tools;34.0.0,platform-tools'
+
+      - name: Cache Gradle
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: gradle-
-      - name: Make gradlew executable
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
+
       - name: Build Release APK
-        run: ./gradlew clean assembleRelease
-      - name: Prepare signed APK
-        run: cp app/build/outputs/apk/release/app-release-unsigned.apk app-release-signed.apk
+        run: ./gradlew clean assembleRelease --no-daemon --stacktrace
+
+      - name: Prepare APK
+        run: |
+          mkdir -p out
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk out/app-release-signed.apk
+          elif [ -f app/build/outputs/apk/release/app-release-unsigned.apk ]; then
+            echo "ERROR: release APK 未签名，请确认 app/build.gradle 里 release 配置了 signingConfig signingConfigs.debug"
+            exit 1
+          else
+            echo "ERROR: 找不到 APK，输出目录内容："
+            ls -R app/build/outputs || true
+            exit 1
+          fi
+
       - name: Verify Signature
-        run: $ANDROID_HOME/build-tools/34.0.0/apksigner verify --print-certs app-release-signed.apk
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          echo "Using: $APKSIGNER"
+          "$APKSIGNER" verify --print-certs out/app-release-signed.apk
+
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: HonorFlashOptimizer-APK
-          path: app-release-signed.apk
-  publish:
+          path: out/app-release-signed.apk
+          retention-days: 30
+
+      - name: Create Release (tag)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/app-release-signed.apk
+          generate_release_notes: true
+
+  release:
     name: Publish to Releases
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
-    needs: Build-APK
-    if: startsWith(github.ref, 'refs/tags/')
     steps:
-      - name: Download APK Artifact
+      - name: Download APK
         uses: actions/download-artifact@v4
         with:
           name: HonorFlashOptimizer-APK
+          path: out
+
       - name: Create Release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@v2
         with:
-          files: app-release-signed.apk
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    
+          tag_name: v1.0.0-${{ github.run_number }}
+          name: HonorFlashOptimizer v1.0.0 (Build ${{ github.run_number }})
+          files: out/app-release-signed.apk
+          body: |
+            ## 荣耀闪存优化模块 v1.0.0
+            适配设备：荣耀 WKL-AN20 (MagicOS 11.0 / Android 17)
+            安装：adb install -r app-release-signed.apk
+            LSPosed 作用域：com.android.vold, com.android.server.storage, android
