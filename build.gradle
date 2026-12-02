@@ -1,0 +1,33 @@
+// HonorFlashOptimizer - 荣耀闪存与存储优化 LSPosed 模块
+// 模块设计：HonorFlashOptimizer（荣耀闪存与存储优化）
+// 功能清单：
+// 1. f2fs GC 调优 - 写 /sys/fs/f2fs/dm-73/gc_urgent、atgc_*、discard_*
+// 2. I/O 队列优化 - 写 read_ahead_kb、nr_requests、iostats
+// 3. 存储后台管理 - Hook StorageManager / Vold 相关调用
+// 4. 定时 TRIM - 触发 discard / fstrim
+// 5. 内存/缓存回收 - 调整 dirty_ratio、vfs_cache_pressure
+// 6. 界面控制 - 三个开关 + 一键优化 + 状态显示
+
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+    dependencies {
+        classpath "com.android.tools.build:gradle:8.7.2"
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.0.21"
+    }
+}
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url 'https://jitpack.io' }
+    }
+}
+
+tasks.register("clean", Delete) {
+    delete rootProject.buildDir
+}

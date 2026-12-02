@@ -1,0 +1,9 @@
+id=honor-flash-optimizer
+name=荣耀闪存优化
+version=1.0.0
+versionCode=1
+author=HonorFlashOptimizer Team
+description=荣耀手机闪存与存储优化模块 - 支持 f2fs GC 调优、I/O 队列优化、定时 TRIM、内存缓存优化
+minMagisk=25000
+minApi=26
+maxApi=34
