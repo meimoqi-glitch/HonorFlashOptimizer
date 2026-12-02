@@ -1,11 +1,11 @@
 package com.honor.flashoptimizer
 
 import android.util.Log
-import org.lsposed.lspd.XposedBridge
-import org.lsposed.lspd.XposedHelpers
-import org.lsposed.lspd.callbacks.XC_LoadPackage
-import org.lsposed.lspd.callbacks.XC_MethodHook
-import org.lsposed.lspd.callbacks.XC_InitPackageResources
+import de.robv.android.xposed.XposedBridge
+import de.robv.android.xposed.XposedHelpers
+import de.robv.android.xposed.callbacks.XC_LoadPackage
+import de.robv.android.xposed.callbacks.XC_MethodHook
+import de.robv.android.xposed.callbacks.XC_InitPackageResources
 
 /**
  * 荣耀闪存优化 LSPosed 模块主入口
