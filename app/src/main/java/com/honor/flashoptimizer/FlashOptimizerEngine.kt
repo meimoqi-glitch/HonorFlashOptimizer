@@ -3,7 +3,6 @@ package com.honor.flashoptimizer
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.Build
-import android.os.Environment
 import android.util.Log
 import de.robv.android.xposed.XposedBridge
 import java.io.BufferedReader
@@ -19,18 +18,19 @@ class FlashOptimizerEngine(private val context: Context) {
         private const val F2FS_BASE_PATH = "/sys/fs/f2fs"
         private const val BLOCK_BASE_PATH = "/sys/block"
         private const val VM_BASE_PATH = "/proc/sys/vm"
+
+        // 常量移到 companion object 里
+        private const val KEY_F2FS_GC_ENABLED = "f2fs_gc_enabled"
+        private const val KEY_IO_QUEUE_ENABLED = "io_queue_enabled"
+        private const val KEY_AUTO_TRIM_ENABLED = "auto_trim_enabled"
+        private const val KEY_MEMORY_OPT_ENABLED = "memory_opt_enabled"
+        private const val KEY_LAST_OPTIMIZE_TIME = "last_optimize_time"
+        private const val KEY_FSTRM_INTERVAL = "fstrim_interval_hours"
+
+        private const val DEFAULT_FSTRM_INTERVAL = 24
     }
 
     private val prefs: SharedPreferences = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-
-    private const val KEY_F2FS_GC_ENABLED = "f2fs_gc_enabled"
-    private const val KEY_IO_QUEUE_ENABLED = "io_queue_enabled"
-    private const val KEY_AUTO_TRIM_ENABLED = "auto_trim_enabled"
-    private const val KEY_MEMORY_OPT_ENABLED = "memory_opt_enabled"
-    private const val KEY_LAST_OPTIMIZE_TIME = "last_optimize_time"
-    private const val KEY_FSTRM_INTERVAL = "fstrim_interval_hours"
-
-    private const val DEFAULT_FSTRM_INTERVAL = 24
 
     fun performFullOptimization(): OptimizationResult {
         val results = mutableListOf<String>()
@@ -81,7 +81,8 @@ class FlashOptimizerEngine(private val context: Context) {
     fun optimizeF2FSGC(): Boolean {
         var success = true
         try {
-            val f2fsDirs = File(F2FS_BASE_PATH).listFiles()?.filter { it.isDirectory } ?: emptyArray()
+            // 将 emptyArray() 改为 emptyList()
+            val f2fsDirs = File(F2FS_BASE_PATH).listFiles()?.filter { it.isDirectory } ?: emptyList()
             for (dir in f2fsDirs) {
                 XposedBridge.log("$TAG: Optimizing f2fs mount: ${dir.name}")
                 success = success and writeSysfsFile(File(dir, "gc_urgent"), "1000")
@@ -104,9 +105,10 @@ class FlashOptimizerEngine(private val context: Context) {
     fun optimizeIOQueue(): Boolean {
         var success = true
         try {
+            // 将 emptyArray() 改为 emptyList()
             val blockDirs = File(BLOCK_BASE_PATH).listFiles()?.filter { 
                 it.isDirectory && (it.name.startsWith("dm-") || it.name.startsWith("mmcblk")) 
-            } ?: emptyArray()
+            } ?: emptyList()
             
             for (dir in blockDirs) {
                 XposedBridge.log("$TAG: Optimizing I/O queue for: ${dir.name}")
@@ -155,18 +157,21 @@ class FlashOptimizerEngine(private val context: Context) {
     fun triggerFstrim(): Boolean {
         try {
             val storageManager = context.getSystemService(Context.STORAGE_SERVICE) as android.os.storage.StorageManager
-            val volumes = storageManager.volumeList
             
-            for (volume in volumes) {
-                if (volume.isPrimary && volume.type == android.os.storage.StorageVolume.TYPE_PRIVATE) {
-                    XposedBridge.log("$TAG: Triggering fstrim on ${volume.uuid}")
-                    try {
-                        val method = storageManager.javaClass.getDeclaredMethod("fstrim", Int::class.javaPrimitiveType)
-                        method.isAccessible = true
-                        method.invoke(storageManager, 0)
-                        return true
-                    } catch (e: Exception) {
-                        XposedBridge.log("$TAG: fstrim via reflection failed: ${e.message}")
+            // 使用 storageVolumes 替代隐藏的 volumeList
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                val volumes = storageManager.storageVolumes
+                for (volume in volumes) {
+                    if (volume.isPrimary) {
+                        XposedBridge.log("$TAG: Triggering fstrim on ${volume.uuid}")
+                        try {
+                            val method = storageManager.javaClass.getDeclaredMethod("fstrim", Int::class.javaPrimitiveType)
+                            method.isAccessible = true
+                            method.invoke(storageManager, 0)
+                            return true
+                        } catch (e: Exception) {
+                            XposedBridge.log("$TAG: fstrim via reflection failed: ${e.message}")
+                        }
                     }
                 }
             }
@@ -214,7 +219,8 @@ class FlashOptimizerEngine(private val context: Context) {
     private fun readF2FSStatus(): String {
         val sb = StringBuilder()
         try {
-            val dirs = File(F2FS_BASE_PATH).listFiles()?.filter { it.isDirectory } ?: emptyArray()
+            // 将 emptyArray() 改为 emptyList()
+            val dirs = File(F2FS_BASE_PATH).listFiles()?.filter { it.isDirectory } ?: emptyList()
             for (dir in dirs) {
                 sb.append("${dir.name}: ")
                 sb.append("gc_urgent=${readSysfsFile(File(dir, "gc_urgent"))} ")
@@ -230,9 +236,10 @@ class FlashOptimizerEngine(private val context: Context) {
     private fun readIOQueueStatus(): String {
         val sb = StringBuilder()
         try {
+            // 将 emptyArray() 改为 emptyList()
             val dirs = File(BLOCK_BASE_PATH).listFiles()?.filter { 
                 it.isDirectory && (it.name.startsWith("dm-") || it.name.startsWith("mmcblk")) 
-            } ?: emptyArray()
+            } ?: emptyList()
             for (dir in dirs) {
                 sb.append("${dir.name}: ")
                 sb.append("read_ahead=${readSysfsFile(File(dir, "queue/read_ahead_kb"))}KB ")
