@@ -1,0 +1,56 @@
+<resources>
+    <string name="app_name">荣耀闪存优化</string>
+    <string name="settings_title">设置</string>
+    
+    <!-- Main Activity -->
+    <string name="status_ready">就绪 - 点击"一键优化"开始</string>
+    <string name="btn_one_click_optimize">一键优化</string>
+    <string name="settings_switches">功能开关</string>
+    <string name="details_title">详细状态</string>
+    <string name="details_placeholder">点击刷新查看详细参数</string>
+    
+    <!-- Switches -->
+    <string name="switch_f2fs_gc">f2fs GC 调优</string>
+    <string name="switch_f2fs_gc_desc">调整 gc_urgent、atgc_*、discard_* 参数</string>
+    <string name="switch_io_queue">I/O 队列优化</string>
+    <string name="switch_io_queue_desc">调整 read_ahead_kb、nr_requests、scheduler</string>
+    <string name="switch_auto_trim">自动 TRIM</string>
+    <string name="switch_auto_trim_desc">定时触发 discard/fstrim 释放空闲块</string>
+    <string name="switch_memory_opt">内存/缓存优化</string>
+    <string name="switch_memory_opt_desc">调整 dirty_ratio、vfs_cache_pressure 等</string>
+    
+    <!-- Preferences -->
+    <string name="category_general">常规优化</string>
+    <string name="category_trim">TRIM 设置</string>
+    <string name="category_advanced">高级功能</string>
+    <string name="category_about">关于</string>
+    
+    <string name="pref_f2fs_gc_title">f2fs GC 调优</string>
+    <string name="pref_f2fs_gc_summary">优化 f2fs 垃圾回收参数 (gc_urgent, atgc_enabled, discard_*)</string>
+    
+    <string name="pref_io_queue_title">I/O 队列优化</string>
+    <string name="pref_io_queue_summary">调整读取预读、请求队列深度、I/O 调度器</string>
+    
+    <string name="pref_memory_opt_title">内存/缓存优化</string>
+    <string name="pref_memory_opt_summary">调整脏页比例、VFS 缓存压力、交换倾向</string>
+    
+    <string name="pref_auto_trim_title">自动 TRIM</string>
+    <string name="pref_auto_trim_summary">定时执行 fstrim 释放未使用存储块</string>
+    
+    <string name="pref_fstrim_interval_title">TRIM 间隔 (小时)</string>
+    <string name="pref_fstrim_interval_summary">当前: 24 小时</string>
+    <string name="pref_fstrim_interval_dialog">设置自动 TRIM 间隔 (1-168 小时)</string>
+    
+    <string name="pref_view_sysfs_title">查看系统参数</string>
+    <string name="pref_view_sysfs_summary">实时查看 /sys/fs/f2fs 和 /sys/block 参数</string>
+    
+    <string name="pref_reset_title">重置为默认</string>
+    <string name="pref_reset_summary">恢复所有设置为出厂默认值</string>
+    
+    <string name="about_summary">荣耀闪存优化 v1.0.0\n适配 MagicOS 11.0 (Android 14/API 34)\n基于 LSPosed 框架开发</string>
+    
+    <!-- Menu -->
+    <string name="menu_settings">设置</string>
+    <string name="menu_refresh">刷新状态</string>
+    <string name="menu_about">关于</string>
+</resources>

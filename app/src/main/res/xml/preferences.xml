@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <PreferenceCategory android:title="@string/category_general">
+        <SwitchPreferenceCompat
+            android:key="f2fs_gc_enabled"
+            android:title="@string/pref_f2fs_gc_title"
+            android:summary="@string/pref_f2fs_gc_summary"
+            android:defaultValue="true" />
+
+        <SwitchPreferenceCompat
+            android:key="io_queue_enabled"
+            android:title="@string/pref_io_queue_title"
+            android:summary="@string/pref_io_queue_summary"
+            android:defaultValue="true" />
+
+        <SwitchPreferenceCompat
+            android:key="memory_opt_enabled"
+            android:title="@string/pref_memory_opt_title"
+            android:summary="@string/pref_memory_opt_summary"
+            android:defaultValue="true" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/category_trim">
+        <SwitchPreferenceCompat
+            android:key="auto_trim_enabled"
+            android:title="@string/pref_auto_trim_title"
+            android:summary="@string/pref_auto_trim_summary"
+            android:defaultValue="false" />
+
+        <EditTextPreference
+            android:key="fstrim_interval"
+            android:title="@string/pref_fstrim_interval_title"
+            android:summary="@string/pref_fstrim_interval_summary"
+            android:defaultValue="24"
+            android:dialogTitle="@string/pref_fstrim_interval_dialog"
+            android:inputType="number" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/category_advanced">
+        <Preference
+            android:key="view_sysfs"
+            android:title="@string/pref_view_sysfs_title"
+            android:summary="@string/pref_view_sysfs_summary" />
+        
+        <Preference
+            android:key="reset_defaults"
+            android:title="@string/pref_reset_title"
+            android:summary="@string/pref_reset_summary" />
+    </PreferenceCategory>
+
+    <PreferenceCategory android:title="@string/category_about">
+        <Preference
+            android:title="@string/app_name"
+            android:summary="@string/about_summary" />
+    </PreferenceCategory>
+
+</PreferenceScreen>
