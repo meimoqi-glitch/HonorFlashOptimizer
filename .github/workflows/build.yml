@@ -1,0 +1,131 @@
+name: Build HonorFlashOptimizer APK
+
+on:
+  workflow_dispatch:  # 手动触发
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    name: Build & Sign APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      # 1. 检出代码
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. 设置 JDK 17 (LTS, 长期支持到 2029+)
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+          cache: 'gradle'
+
+      # 3. 设置 Android SDK (API 34 = Android 14)
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          api-level: 34
+          ndk-version: r26d
+          build-tools-version: 34.0.0
+          cmdline-tools-version: latest
+
+      # 4. 缓存 Gradle
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      # 5. 赋予 gradlew 执行权限
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      # 6. 构建 Release APK (使用 debug 签名，无需额外配置)
+      - name: Build Release APK
+        run: ./gradlew clean assembleRelease --no-daemon --stacktrace
+
+      # 7. 复制并重命名 APK (已由 debug 签名)
+      - name: Prepare signed APK
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk app-release-signed.apk
+          echo "APK ready at: app-release-signed.apk"
+
+      # 8. 验证签名
+      - name: Verify Signature
+        run: |
+          apksigner verify --print-certs app-release-signed.apk
+
+      # 9. 上传构建产物
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HonorFlashOptimizer-APK
+          path: app-release-signed.apk
+          retention-days: 30
+
+      # 10. 创建 Release (如果是标签推送)
+      - name: Create Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v1
+        with:
+          files: app-release-signed.apk
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # 发布到 GitHub Releases (手动触发时)
+  release:
+    name: Publish to Releases
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v4
+        with:
+          name: HonorFlashOptimizer-APK
+          path: .
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          tag_name: v1.0.0-${{ github.run_number }}
+          name: HonorFlashOptimizer v1.0.0 (Build ${{ github.run_number }})
+          files: app-release-signed.apk
+          body: |
+            ## 荣耀闪存优化模块 v1.0.0
+            
+            适配设备：荣耀 WKL-AN20 (MagicOS 11.0 / Android 14)
+            
+            ### 功能
+            - ✅ f2fs GC 调优 (gc_urgent, atgc_*, discard_*)
+            - ✅ I/O 队列优化 (read_ahead_kb, nr_requests, scheduler)
+            - ✅ 存储后台管理 (Hook Vold/StorageManager)
+            - ✅ 定时 TRIM (可配置间隔)
+            - ✅ 内存/缓存优化 (dirty_ratio, vfs_cache_pressure)
+            - ✅ 界面控制 (4开关 + 一键优化 + 状态显示)
+            
+            ### 安装
+            1. 下载 `app-release-signed.apk`
+            2. `adb install -r app-release-signed.apk`
+            3. LSPosed 勾选模块 + 作用域 (vold, storage, android)
+            4. 重启手机使用
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
