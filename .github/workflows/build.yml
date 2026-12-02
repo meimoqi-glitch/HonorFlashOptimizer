@@ -32,13 +32,13 @@ jobs:
           cache: 'gradle'
 
       # 3. 设置 Android SDK (API 34 = Android 14)
+      #    ubuntu-latest 镜像已自带 Android SDK 和 sdkmanager，无需第三方 action；
+      #    原先的 android-actions/setup-android@v3 会去安装 Google 已废弃的 tools 包而报错，
+      #    这里直接用 sdkmanager 接受许可并补齐所需组件
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 34
-          ndk-version: r26d
-          build-tools-version: 34.0.0
-          cmdline-tools-version: latest
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-34" "build-tools;34.0.0"
 
       # 4. 缓存 Gradle
       - name: Cache Gradle packages
