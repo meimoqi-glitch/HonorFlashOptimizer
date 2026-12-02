@@ -45,6 +45,10 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x ./gradlew
 
+      - name: Generate debug.keystore
+        run: |
+          keytool -genkey -v -keystore app/debug.keystore -storepass android -alias androiddebugkey android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,0=Android,C=US"
+        
       - name: Build Release APK
         run: ./gradlew clean assembleRelease --no-daemon --stacktrace
 
